@@ -1,6 +1,15 @@
 import re
+import logging
 import textstat
 from crewai.tools import BaseTool
+
+from config.constants import (
+    QUALITY_MIN_WORD_COUNT,
+    QUALITY_MAX_WORD_COUNT,
+    QUALITY_MIN_H2_SECTIONS,
+)
+
+logger = logging.getLogger(__name__)
 
 
 class QualityCheckerTool(BaseTool):
@@ -19,7 +28,12 @@ class QualityCheckerTool(BaseTool):
         try:
             readability_score = textstat.flesch_reading_ease(content)
             readability_grade = textstat.text_standard(content)
-        except Exception:
+        except (ValueError, TypeError) as e:
+            logger.warning(f"Could not calculate readability metrics: {e}")
+            readability_score = "N/A"
+            readability_grade = "N/A"
+        except Exception as e:
+            logger.error(f"Unexpected error calculating readability: {type(e).__name__}: {e}")
             readability_score = "N/A"
             readability_grade = "N/A"
 
@@ -40,18 +54,18 @@ class QualityCheckerTool(BaseTool):
             "### Recommendations:",
         ]
 
-        if word_count < 500:
-            report.append("- ⚠️ The article is quite short. Consider expanding on key points.")
-        elif word_count > 2000:
-            report.append("- ⚠️ The article is very long. Ensure it's concise and tightly edited.")
+        if word_count < QUALITY_MIN_WORD_COUNT:
+            report.append("- \u26a0\ufe0f The article is quite short. Consider expanding on key points.")
+        elif word_count > QUALITY_MAX_WORD_COUNT:
+            report.append("- \u26a0\ufe0f The article is very long. Ensure it's concise and tightly edited.")
 
-        if h2_count < 2:
-            report.append("- ⚠️ Lacks sufficient structure. Break content into more H2 sections.")
+        if h2_count < QUALITY_MIN_H2_SECTIONS:
+            report.append("- \u26a0\ufe0f Lacks sufficient structure. Break content into more H2 sections.")
 
         if link_count == 0:
-            report.append("- ⚠️ No sources or links detected. Please cite your research.")
+            report.append("- \u26a0\ufe0f No sources or links detected. Please cite your research.")
 
         if len(report) == 9:
-            report.append("- ✅ Excellent structure and formatting. No major issues detected.")
+            report.append("- \u2705 Excellent structure and formatting. No major issues detected.")
 
         return "\n".join(report)

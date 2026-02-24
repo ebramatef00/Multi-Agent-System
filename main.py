@@ -10,10 +10,7 @@ from crew import EditorialCrew
 def main():
     load_config()
 
-    print("==============================================")
-    print("🤖 Welcome to the Smart Editorial Multi-Agent System 🤖")
-    print("==============================================\n")
-
+    
     if len(sys.argv) > 1:
         topic = " ".join(sys.argv[1:])
     else:
@@ -27,9 +24,7 @@ def main():
         crew = EditorialCrew(topic)
         result = crew.run()
 
-        print("\n\n==============================================")
         print(" Workflow Complete! Final Output below:")
-        print("==============================================\n")
         print(result)
 
     except Exception as e:
